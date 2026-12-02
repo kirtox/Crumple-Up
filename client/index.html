@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crumple-Up 揉紙球辦公室</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #1b1f2a; color: #fff; font-family: "Microsoft JhengHei", sans-serif; overflow: hidden; }
+      #game { width: 100vw; height: 100vh; }
+      #join { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; background: #1b1f2a; z-index: 10; }
+      #join h1 { margin: 0 0 8px; font-size: 40px; }
+      #join input { font-size: 20px; padding: 8px 12px; border-radius: 8px; border: 0; width: 240px; text-align: center; }
+      #join button { font-size: 20px; padding: 8px 24px; border-radius: 8px; border: 0; background: #ffd43b; cursor: pointer; }
+      #err { color: #ff8787; min-height: 1.2em; }
+    </style>
+  </head>
+  <body>
+    <div id="join">
+      <h1>📄 Crumple-Up 揉紙球辦公室</h1>
+      <input id="name" maxlength="12" placeholder="你的暱稱" autocomplete="off" />
+      <button id="go">進入辦公室</button>
+      <div id="err"></div>
+    </div>
+    <div id="game"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
