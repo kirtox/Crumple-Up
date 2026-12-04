@@ -7,9 +7,6 @@ export const GUARD_DRAIN = 0.4; // 每秒消耗(滿體力約 2.5 秒)
 export const GUARD_REGEN = 0.25; // 每秒回復
 export const GUARD_RERAISE_DELAY = 0.35;
 export const GUARD_WALK_FACTOR = 0.5;
-export const GUARD_SCORE = 3;
-export const GUARD_PERFECT_SCORE = 8;
-export const REFLECT_BONUS = 1.5;
 /** 重物打穿格擋時,暈眩時間倍率 */
 export const BREAK_STUN_FACTOR = 0.5;
 
@@ -22,7 +19,6 @@ export interface GuardEvent {
   thrower: string;
   throwerName: string;
   item: string;
-  gain: number;
   x: number;
   y: number;
 }

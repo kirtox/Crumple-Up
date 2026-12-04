@@ -1,5 +1,5 @@
 import type { ItemDef } from "./items";
-import { OBSTACLES } from "./obstacles";
+import { OBSTACLES, Obstacle } from "./obstacles";
 import { windAt } from "./wind";
 
 export const GRAVITY = 9.8;
@@ -57,8 +57,8 @@ export function launchState(
 }
 
 /** 球體對長方體家具的碰撞:依上一步的位置判斷撞到哪個面,反彈並計數 */
-function collideObstacles(p: ProjState, r: number, e: number, px: number, py: number, pz: number): void {
-  for (const o of OBSTACLES) {
+function collideObstacles(p: ProjState, r: number, e: number, px: number, py: number, pz: number, obstacles: Obstacle[]): void {
+  for (const o of obstacles) {
     if (o.seat !== undefined && o.seat === p.skip) continue;
     if (p.x <= o.x0 - r || p.x >= o.x1 + r || p.y <= o.y0 - r || p.y >= o.y1 + r) continue;
     if (p.z >= o.h + r || p.z <= -r) continue;
@@ -118,7 +118,7 @@ function collideObstacles(p: ProjState, r: number, e: number, px: number, py: nu
  * 半隱式歐拉積分;t 為這一步開始時的模擬時間(用來取風)。
  * 包含家具碰撞反彈,以及滑鼠這類「落地也會彈」的物品。落地(z <= 0)代表結束。
  */
-export function stepProjectile(p: ProjState, item: ItemDef, t: number, dt: number, noWind = false): void {
+export function stepProjectile(p: ProjState, item: ItemDef, t: number, dt: number, noWind = false, obstacles: Obstacle[] = OBSTACLES): void {
   const k = item.drag;
   let wx = 0;
   let wy = 0;
@@ -137,7 +137,7 @@ export function stepProjectile(p: ProjState, item: ItemDef, t: number, dt: numbe
   p.y += p.vy * dt;
   p.z += p.vz * dt;
 
-  collideObstacles(p, item.radius, item.bounce, px, py, pz);
+  collideObstacles(p, item.radius, item.bounce, px, py, pz, obstacles);
 
   if (p.z < 0 && item.groundBounce && p.bounces < MAX_GROUND_BOUNCES && p.vz < -1.2) {
     p.z = 0.02;
@@ -163,11 +163,12 @@ export function predictTrajectory(
   skip = -1,
   every = 3,
   maxSteps = 54,
+  obstacles: Obstacle[] = OBSTACLES,
 ): ProjState[] {
   const s = launchState(item, px, py, yaw, power, speedMul, 1, skip);
   const pts: ProjState[] = [{ ...s }];
   for (let i = 1; i <= maxSteps; i++) {
-    stepProjectile(s, item, 0, SIM_DT, true);
+    stepProjectile(s, item, 0, SIM_DT, true, obstacles);
     if (s.z <= 0 || s.bounces > 0) {
       pts.push({ ...s, z: Math.max(0, s.z) });
       break;

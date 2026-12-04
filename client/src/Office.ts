@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { AC, LOUNGE_Y, SEATS, SEAT_KINDS, SEAT_KIND_INFO, WINDOW, WORLD_H, WORLD_W } from "@crumple/shared";
+import { AC, BOSS_DESK, BOSS_DOOR, BOSS_DOOR_H, BOSS_DOOR_W, BOSS_SEAT, LOUNGE_ITEMS, LOUNGE_Y, PARTY_DOOR, SEATS, SEAT_KINDS, SEAT_KIND_INFO, WINDOW, WORLD_H, WORLD_W } from "@crumple/shared";
 import { P3, TH, TW, depthOf, drawBox, ellipse3, poly, shade, toScreen } from "./iso";
 
 const WALL_H = 3.6;
@@ -54,8 +54,10 @@ export function buildOffice(scene: Phaser.Scene): void {
   drawBunting(bg);
 
   SEATS.forEach((s, i) => buildWorkstation(scene, s.x, s.y, i));
+  buildBossDesk(scene);
   SEATS.forEach((s, i) => drawSeatMarker(scene, s.x, s.y, i));
   buildLounge(scene);
+  buildPartyDoor(scene);
 }
 
 /** 特殊座位的地板光圈與標記 */
@@ -180,15 +182,33 @@ function drawBackWall(scene: Phaser.Scene, g: G): void {
     .setDepth(-9000);
   wallY(g, 0x495057, 14.6, 17.0, 1.2, 1.28); // 板擦槽
 
-  // 海報 B
-  wallY(g, 0xff922b, 18.1, 19.4, 1.5, 2.8);
-  wallY(g, 0xfff4e6, 18.2, 19.3, 1.6, 2.7);
-  const pb = toScreen(18.75, 0, 2.2);
+  // 海報 B(往右挺開讓出老闆的門)
+  wallY(g, 0xff922b, 11.0, 12.0, 1.5, 2.8);
+  wallY(g, 0xfff4e6, 11.08, 11.92, 1.6, 2.7);
+  const pb = toScreen(11.5, 0, 2.2);
   scene.add
-    .text(pb.x, pb.y, "KEEP\nCALM &\nTHROW", { fontSize: "9px", fontStyle: "bold", fontFamily: "Arial, sans-serif", color: "#d9480f", align: "center" })
+    .text(pb.x, pb.y, "KEEP\nCALM &\nTHROW", { fontSize: "8px", fontStyle: "bold", fontFamily: "Arial, sans-serif", color: "#d9480f", align: "center" })
     .setOrigin(0.5)
     .setRotation(BACK_WALL_ANGLE)
     .setDepth(-9000);
+
+  // 老闆進出的門(平時關著,老闆進出時 GameScene 會畫開門的樣子)
+  {
+    const x0 = BOSS_DOOR.x - BOSS_DOOR_W / 2;
+    const x1 = BOSS_DOOR.x + BOSS_DOOR_W / 2;
+    wallY(g, 0x5c3a21, x0 - 0.12, x1 + 0.12, 0, BOSS_DOOR_H + 0.12);
+    wallY(g, 0xb9814a, x0, x1, 0, BOSS_DOOR_H);
+    wallY(g, 0xa06a38, x0 + 0.12, x1 - 0.12, 0.15, 1.0);
+    wallY(g, 0xa06a38, x0 + 0.12, x1 - 0.12, 1.2, BOSS_DOOR_H - 0.15);
+    ellipse3(g, 0xffd43b, [x1 - 0.2, 0.02, 1.15], [0.07, 0, 0], [0, 0, 0.07]);
+    wallY(g, 0x212529, BOSS_DOOR.x - 0.45, BOSS_DOOR.x + 0.45, BOSS_DOOR_H + 0.25, BOSS_DOOR_H + 0.55);
+    const sign = toScreen(BOSS_DOOR.x, 0, BOSS_DOOR_H + 0.4);
+    scene.add
+      .text(sign.x, sign.y, "BOSS", { fontSize: "11px", fontStyle: "bold", fontFamily: "Arial Black, Arial, sans-serif", color: "#ffd43b" })
+      .setOrigin(0.5)
+      .setRotation(BACK_WALL_ANGLE)
+      .setDepth(-9000);
+  }
 
   // 冷氣出風口以外的牆面小物:冷氣上方裝飾條
   wallY(g, 0x74c0fc, AC.x - 1.4, AC.x + 1.4, 2.95, 3.05);
@@ -225,24 +245,24 @@ function drawLeftWall(g: G): void {
   // 窗簾桿
   line3(g, 4, 0x5c3a21, [0, y0 - 0.6, z1 + 0.32], [0, y1 + 0.6, z1 + 0.32]);
 
-  // 飛鏢靶(珊瑚牆)
+  // 飛鎢靶(珊瑚牆,掛在大型家電的上方)
   const rings = [0x212529, 0xf8f9fa, 0x2f9e44, 0xe03131, 0xf8f9fa, 0x212529];
   rings.forEach((c, i) => {
-    const r = 0.55 - i * 0.09;
-    ellipse3(g, c, [0, 15.7, 2.0], [0, r, 0], [0, 0, r]);
+    const r = 0.5 - i * 0.08;
+    ellipse3(g, c, [0, 15.7, 2.85], [0, r, 0], [0, 0, r]);
   });
-  ellipse3(g, 0xe03131, [0, 15.7, 2.0], [0, 0.06, 0], [0, 0, 0.06]);
+  ellipse3(g, 0xe03131, [0, 15.7, 2.85], [0, 0.06, 0], [0, 0, 0.06]);
 
   // 海報(休息區)
-  wallX(g, 0xffd43b, 13.0, 14.4, 1.5, 2.9);
-  wallX(g, 0xfff9db, 13.1, 14.3, 1.6, 2.8);
-  ellipse3(g, 0xff6b6b, [0, 13.7, 2.4], [0, 0.35, 0], [0, 0, 0.35]);
-  line3(g, 3, 0xff6b6b, [0, 13.4, 2.0], [0, 14.0, 2.0]);
+  wallX(g, 0xffd43b, 13.1, 14.4, 2.15, 3.3);
+  wallX(g, 0xfff9db, 13.2, 14.3, 2.25, 3.2);
+  ellipse3(g, 0xff6b6b, [0, 13.75, 2.85], [0, 0.32, 0], [0, 0, 0.32]);
+  line3(g, 3, 0xff6b6b, [0, 13.45, 2.5], [0, 14.05, 2.5]);
 
-  // 牆上層板與書
-  wallX(g, 0x8d5a2b, 16.9, 18, 1.5, 1.56);
+  // 牆上層板與書(在咖啡機上方)
+  wallX(g, 0x8d5a2b, 16.9, 18, 2.2, 2.26);
   const books = [0xe03131, 0x228be6, 0xfab005, 0x40c057];
-  books.forEach((c, i) => wallX(g, c, 17.0 + i * 0.22, 17.0 + i * 0.22 + 0.17, 1.56, 1.56 + 0.3 + (i % 2) * 0.08));
+  books.forEach((c, i) => wallX(g, c, 17.0 + i * 0.22, 17.0 + i * 0.22 + 0.17, 2.26, 2.26 + 0.3 + (i % 2) * 0.08));
 }
 
 function drawBunting(g: G): void {
@@ -257,6 +277,27 @@ function drawBunting(g: G): void {
 }
 
 // ------------------------------------------------------------------ desks
+
+/** 老闆的皮椅和大桌(位置與碰撞箱要和 shared/layout.ts 的 BOSS_DESK 一致) */
+function buildBossDesk(scene: Phaser.Scene): void {
+  const { x: sx, y: sy } = BOSS_SEAT;
+  const d = BOSS_DESK;
+
+  obj(scene, sx, sy - 0.01, (g) => {
+    drawBox(g, sx - 0.4, sy - 0.4, sx + 0.4, sy + 0.4, 0, 0.5, 0x495057, 0x343a40, 0x2b3035);
+    drawBox(g, sx - 0.4, sy - 0.5, sx + 0.4, sy - 0.38, 0.5, 1.6, 0x5c636a, 0x343a40, 0x2b3035);
+  });
+
+  obj(scene, sx, d.y1, (g) => {
+    drawBox(g, d.x0, d.y0, d.x1, d.y1, 0, d.h, 0x8d5a2b, 0x6f4522, 0x5c3a21);
+    drawBox(g, d.x0, d.y0, d.x1, d.y1, d.h - 0.06, d.h + 0.02, 0xa86f3a, 0x8d5a2b, 0x74481f);
+    // 筆電(背面朝鏡頭)、文件堆、金色名牌
+    drawBox(g, sx - 0.4, sy + 0.7, sx + 0.4, sy + 0.78, 0.8, 0.95, 0x343a40, 0x2b3035, 0x212529);
+    drawBox(g, sx + 0.65, sy + 0.55, sx + 1.0, sy + 0.9, 0.8, 0.98, 0xf8f9fa, 0xdee2e6, 0xced4da);
+    drawBox(g, sx - 1.0, sy + 0.5, sx - 0.7, sy + 0.8, 0.8, 0.86, 0xffec99, 0xe0c878, 0xc9b25f);
+    drawBox(g, sx - 0.4, d.y1 - 0.16, sx + 0.4, d.y1 - 0.04, d.h - 0.05, d.h + 0.1, 0xffd43b, 0xe0b82e, 0xc9a227);
+  });
+}
 
 function buildWorkstation(scene: Phaser.Scene, sx: number, sy: number, index: number): void {
   const r = rng(index * 7919 + 13);
@@ -368,102 +409,131 @@ function bigPlant(scene: Phaser.Scene, x: number, y: number, size = 1): void {
   });
 }
 
+/** 地板上的陣列物都要跟 shared/obstacles.ts 的 LOUNGE_ITEMS 一致(碰撞箱就是那些位置) */
+const xFace = (g: G, c: number, x: number, y0: number, y1: number, z0: number, z1: number, a = 1) =>
+  poly(g, c, [[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]], a);
+const yFace = (g: G, c: number, y: number, x0: number, x1: number, z0: number, z1: number, a = 1) =>
+  poly(g, c, [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], a);
+
 function buildLounge(scene: Phaser.Scene): void {
-  // 沙發(靠左牆)
-  obj(scene, 1, 17.4, (g) => {
-    const c = 0x20c997;
-    drawBox(g, 0.3, 15.0, 1.7, 17.4, 0, 0.45, shade(c, 1.1), shade(c, 0.85), shade(c, 0.7));
-    drawBox(g, 0.3, 15.0, 0.75, 17.4, 0.45, 1.0, shade(c, 1.05), shade(c, 0.8), shade(c, 0.65));
-    drawBox(g, 0.3, 15.0, 1.7, 15.3, 0.45, 0.72, shade(c, 0.95), shade(c, 0.75), shade(c, 0.6));
-    drawBox(g, 0.3, 17.1, 1.7, 17.4, 0.45, 0.72, shade(c, 0.95), shade(c, 0.75), shade(c, 0.6));
-    drawBox(g, 0.85, 15.35, 1.5, 16.0, 0.45, 0.52, 0xffd43b, 0xe0b82e, 0xc9a227); // 抱枕
-    drawBox(g, 0.85, 16.5, 1.5, 17.05, 0.45, 0.52, 0xff8fab, 0xe0718f, 0xc9627f);
-  });
-  // 茶几 + 馬克杯
-  obj(scene, 3.2, 16.8, (g) => {
-    drawBox(g, 2.6, 15.8, 3.8, 16.8, 0, 0.42, 0xf1d9b5, 0xd9b98c, 0xc9a574);
-    drawBox(g, 3.0, 16.1, 3.2, 16.3, 0.42, 0.55, 0xffffff, 0xe9ecef, 0xced4da);
-    drawBox(g, 3.3, 16.35, 3.65, 16.6, 0.42, 0.46, 0xff6b6b, 0xe03131, 0xc92a2a);
-  });
-  // 豆袋沙發
-  beanbag(scene, 5.4, 16.9, 0xff6b9a);
-  beanbag(scene, 6.7, 15.6, 0xffd43b);
-  beanbag(scene, 7.4, 17.3, 0x4dabf7);
+  const L = LOUNGE_ITEMS;
+
+  // ---- 靠左牆的大型家電(正面朝 +x,畢竟走道在它們右邊)----
+  // 冰箱
+  {
+    const f = L.fridge;
+    obj(scene, f.x1, f.y1, (g) => {
+      drawBox(g, f.x0, f.y0, f.x1, f.y1, 0, f.h, 0xe9ecef, 0xced4da, 0xdee2e6);
+      xFace(g, 0xadb5bd, f.x1, f.y0, f.y1, 1.33, 1.37); // 冷凍庫與冷藏室的縫
+      line3(g, 4, 0x495057, [f.x1, f.y0 + 0.12, 1.45], [f.x1, f.y0 + 0.12, 1.85]);
+      line3(g, 4, 0x495057, [f.x1, f.y0 + 0.12, 0.55], [f.x1, f.y0 + 0.12, 1.15]);
+      xFace(g, 0xffd43b, f.x1, f.y0 + 0.4, f.y0 + 0.65, 1.5, 1.75); // 磁鐵
+      xFace(g, 0xff6b6b, f.x1, f.y0 + 0.5, f.y0 + 0.7, 0.9, 1.1);
+    });
+  }
+  // 飲料販賣機
+  {
+    const v = L.vending;
+    obj(scene, v.x1, v.y1, (g) => {
+      drawBox(g, v.x0, v.y0, v.x1, v.y1, 0, v.h, 0xff8787, 0xe03131, 0xff6b6b);
+      xFace(g, 0x1b1f2a, v.x1, v.y0 + 0.1, v.y0 + 0.72, 0.8, 1.7);
+      const colors = [0xffd43b, 0x51cf66, 0x4dabf7, 0xff922b, 0xcc5de8];
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const y = v.y0 + 0.17 + c * 0.18;
+          const z = 1.05 + r * 0.22;
+          xFace(g, colors[(r * 3 + c) % colors.length], v.x1, y, y + 0.1, z, z + 0.12);
+        }
+      }
+      xFace(g, 0x868e96, v.x1, v.y0 + 0.82, v.y0 + 1.0, 1.0, 1.4); // 投幣口
+      xFace(g, 0x212529, v.x1, v.y0 + 0.2, v.y0 + 0.9, 0.12, 0.45); // 取物口
+    });
+  }
+  // 吧台 + 咖啡機 + 水果盤
+  {
+    const c = L.counter;
+    const m = L.coffee;
+    obj(scene, c.x1, c.y1, (g) => {
+      drawBox(g, c.x0, c.y0, c.x1, c.y1, 0, c.h - 0.08, 0xf8f9fa, 0xffd43b, 0xf8f9fa);
+      drawBox(g, c.x0, c.y0, c.x1, c.y1, c.h - 0.08, c.h, 0x495057, 0x343a40, 0x2b3035);
+      for (let i = 0; i < 3; i++) {
+        const y = c.y0 + 0.08 + i * 0.5;
+        xFace(g, 0xffe066, c.x1, y, y + 0.42, 0.1, 0.8);
+        line3(g, 2, 0x868e96, [c.x1, y + 0.08, 0.55], [c.x1, y + 0.08, 0.7]);
+      }
+      // 咖啡機(上轉在吧台上,面朝 +x)
+      drawBox(g, m.x0, m.y0, m.x1, m.y1, c.h, m.h, 0x868e96, 0x495057, 0x6c757d);
+      xFace(g, 0x212529, m.x1, m.y0 + 0.08, m.y1 - 0.08, 1.15, 1.45);
+      xFace(g, 0xff6b6b, m.x1, m.y0 + 0.1, m.y0 + 0.22, 1.5, 1.56);
+      drawBox(g, m.x1 - 0.12, m.y0 + 0.22, m.x1, m.y0 + 0.36, c.h, c.h + 0.1, 0xffffff, 0xe9ecef, 0xced4da);
+      // 水果盤
+      const fr = toScreen(0.6, c.y0 + 0.3, c.h);
+      g.fillStyle(0xff6b6b, 1);
+      g.fillCircle(fr.x - 5, fr.y - 3, 5);
+      g.fillStyle(0xffd43b, 1);
+      g.fillCircle(fr.x + 3, fr.y - 3, 5);
+      g.fillStyle(0x51cf66, 1);
+      g.fillCircle(fr.x - 1, fr.y - 8, 5);
+    });
+  }
+
+  // ---- 最前緣一排:沙發、茶几、豆袋、桌球桌 ----
+  // 茶几 + 馬克杯(在沙發前面,先畫)
+  {
+    const t = L.teaTable;
+    obj(scene, t.x1, t.y1, (g) => {
+      drawBox(g, t.x0, t.y0, t.x1, t.y1, 0, t.h, 0xf1d9b5, 0xd9b98c, 0xc9a574);
+      drawBox(g, t.x0 + 0.15, t.y0 + 0.12, t.x0 + 0.35, t.y0 + 0.32, t.h, 0.55, 0xffffff, 0xe9ecef, 0xced4da);
+      drawBox(g, t.x0 + 0.55, t.y0 + 0.2, t.x0 + 0.85, t.y0 + 0.42, t.h, 0.46, 0xff6b6b, 0xe03131, 0xc92a2a);
+    });
+  }
+  // 沙發:靠背朝鏡頭(沙發面朝大廳中間),所以靠最前邊的那一側是靠背
+  {
+    const s = L.sofa;
+    obj(scene, s.x1, s.y1, (g) => {
+      const c = 0x20c997;
+      const backY = s.y1 - 0.4;
+      drawBox(g, s.x0, s.y0, s.x1, backY, 0, 0.45, shade(c, 1.1), shade(c, 0.85), shade(c, 0.7)); // 座墊
+      drawBox(g, s.x0, s.y0, s.x0 + 0.3, backY, 0.45, 0.72, shade(c, 0.95), shade(c, 0.75), shade(c, 0.6)); // 扶手
+      drawBox(g, s.x1 - 0.3, s.y0, s.x1, backY, 0.45, 0.72, shade(c, 0.95), shade(c, 0.75), shade(c, 0.6));
+      drawBox(g, s.x0 + 0.5, s.y0 + 0.15, s.x0 + 0.9, s.y0 + 0.5, 0.45, 0.56, 0xffd43b, 0xe0b82e, 0xc9a227); // 抱枕
+      drawBox(g, s.x1 - 0.9, s.y0 + 0.15, s.x1 - 0.5, s.y0 + 0.5, 0.45, 0.56, 0xff8fab, 0xe0718f, 0xc9627f);
+      drawBox(g, s.x0, backY, s.x1, s.y1, 0, s.h, shade(c, 1.05), shade(c, 0.8), shade(c, 0.65)); // 椅背
+    });
+  }
+  // 豆袋
+  const bagColors = [0xff6b9a, 0xffd43b, 0x4dabf7];
+  L.beanbags.forEach((b, i) => beanbag(scene, b.x, b.y, bagColors[i % bagColors.length]));
 
   // 桌球桌
-  obj(scene, 13, 17.1, (g) => {
-    const legs: [number, number][] = [[11.1, 15.4], [14.7, 15.4], [11.1, 16.8], [14.7, 16.8]];
-    for (const [lx, ly] of legs) drawBox(g, lx, ly, lx + 0.14, ly + 0.14, 0, 0.7, 0x343a40, 0x2b3035, 0x212529);
-    drawBox(g, 11.0, 15.3, 14.9, 16.95, 0.68, 0.78, 0x1c7ed6, 0x1864ab, 0x155a9a);
-    poly(g, 0xffffff, [[11.1, 15.4, 0.785], [14.8, 15.4, 0.785], [14.8, 15.43, 0.785], [11.1, 15.43, 0.785]]);
-    poly(g, 0xffffff, [[11.1, 16.82, 0.785], [14.8, 16.82, 0.785], [14.8, 16.85, 0.785], [11.1, 16.85, 0.785]]);
-    // 網子
-    poly(g, 0xf8f9fa, [[12.95, 15.3, 0.78], [12.95, 16.95, 0.78], [12.95, 16.95, 1.0], [12.95, 15.3, 1.0]], 0.55);
-    line3(g, 2, 0xffffff, [12.95, 15.3, 1.0], [12.95, 16.95, 1.0]);
-    const b = toScreen(13.8, 16.1, 0.82);
-    g.fillStyle(0xffffff, 1);
-    g.fillCircle(b.x, b.y, 3);
-    g.lineStyle(1, 0x868e96, 1);
-    g.strokeCircle(b.x, b.y, 3);
-  });
+  {
+    const p = L.poolTable;
+    obj(scene, p.x1, p.y1, (g) => {
+      const legs: [number, number][] = [[p.x0 + 0.1, p.y0 + 0.1], [p.x1 - 0.24, p.y0 + 0.1], [p.x0 + 0.1, p.y1 - 0.24], [p.x1 - 0.24, p.y1 - 0.24]];
+      for (const [lx, ly] of legs) drawBox(g, lx, ly, lx + 0.14, ly + 0.14, 0, 0.7, 0x343a40, 0x2b3035, 0x212529);
+      drawBox(g, p.x0, p.y0, p.x1, p.y1, 0.62, p.h, 0x1c7ed6, 0x1864ab, 0x155a9a);
+      const mx = (p.x0 + p.x1) / 2;
+      poly(g, 0xffffff, [[p.x0 + 0.1, p.y0 + 0.1, p.h + 0.005], [p.x1 - 0.1, p.y0 + 0.1, p.h + 0.005], [p.x1 - 0.1, p.y0 + 0.13, p.h + 0.005], [p.x0 + 0.1, p.y0 + 0.13, p.h + 0.005]]);
+      poly(g, 0xffffff, [[p.x0 + 0.1, p.y1 - 0.13, p.h + 0.005], [p.x1 - 0.1, p.y1 - 0.13, p.h + 0.005], [p.x1 - 0.1, p.y1 - 0.1, p.h + 0.005], [p.x0 + 0.1, p.y1 - 0.1, p.h + 0.005]]);
+      // 網子
+      poly(g, 0xf8f9fa, [[mx, p.y0, p.h], [mx, p.y1, p.h], [mx, p.y1, 1.0], [mx, p.y0, 1.0]], 0.55);
+      line3(g, 2, 0xffffff, [mx, p.y0, 1.0], [mx, p.y1, 1.0]);
+      const b = toScreen(p.x1 - 1.1, (p.y0 + p.y1) / 2, p.h + 0.04);
+      g.fillStyle(0xffffff, 1);
+      g.fillCircle(b.x, b.y, 3);
+      g.lineStyle(1, 0x868e96, 1);
+      g.strokeCircle(b.x, b.y, 3);
+    });
+  }
 
-  // 茶水間:吧台 + 咖啡機
-  obj(scene, 18, 16.0, (g) => {
-    drawBox(g, 16.4, 15.1, 19.6, 16.0, 0, 0.95, 0xf8f9fa, 0xffd43b, 0xe0b82e);
-    drawBox(g, 16.4, 15.1, 19.6, 16.0, 0.9, 0.98, 0x495057, 0x343a40, 0x2b3035);
-    for (let i = 0; i < 3; i++) {
-      const x0 = 16.55 + i * 1.0;
-      poly(g, 0xffe066, [[x0, 16.0, 0.12], [x0 + 0.85, 16.0, 0.12], [x0 + 0.85, 16.0, 0.8], [x0, 16.0, 0.8]]);
-      line3(g, 2, 0x868e96, [x0 + 0.65, 16.01, 0.55], [x0 + 0.65, 16.01, 0.7]);
-    }
-    // 咖啡機
-    drawBox(g, 16.7, 15.3, 17.4, 15.8, 0.98, 1.6, 0x868e96, 0x495057, 0x343a40);
-    poly(g, 0xff6b6b, [[17.0, 15.81, 1.3], [17.1, 15.81, 1.3], [17.1, 15.81, 1.4], [17.0, 15.81, 1.4]]);
-    drawBox(g, 17.0, 15.5, 17.12, 15.62, 0.98, 1.08, 0xffffff, 0xe9ecef, 0xced4da);
-    // 水果盤
-    const f = toScreen(18.8, 15.55, 1.0);
-    g.fillStyle(0xff6b6b, 1);
-    g.fillCircle(f.x - 5, f.y - 3, 5);
-    g.fillStyle(0xffd43b, 1);
-    g.fillCircle(f.x + 3, f.y - 3, 5);
-    g.fillStyle(0x51cf66, 1);
-    g.fillCircle(f.x - 1, f.y - 8, 5);
-  });
-  // 冰箱
-  obj(scene, 19.4, 17.6, (g) => {
-    drawBox(g, 18.5, 16.7, 19.5, 17.6, 0, 2.0, 0xe9ecef, 0xced4da, 0xadb5bd);
-    line3(g, 2, 0x868e96, [18.5, 17.6, 1.15], [19.5, 17.6, 1.15]);
-    line3(g, 4, 0x495057, [18.65, 17.61, 1.3], [18.65, 17.61, 1.8]);
-    line3(g, 4, 0x495057, [18.65, 17.61, 0.5], [18.65, 17.61, 1.0]);
-    fridgeMagnets(g);
-  });
-  // 販賣機
-  obj(scene, 17.4, 17.6, (g) => {
-    drawBox(g, 16.3, 16.7, 17.5, 17.6, 0, 1.9, 0xff6b6b, 0xe03131, 0xc92a2a);
-    poly(g, 0x1b1f2a, [[16.45, 17.6, 0.85], [17.05, 17.6, 0.85], [17.05, 17.6, 1.75], [16.45, 17.6, 1.75]]);
-    const colors = [0xffd43b, 0x51cf66, 0x4dabf7, 0xff922b, 0xcc5de8];
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 3; c++) {
-        poly(g, colors[(r * 3 + c) % colors.length], [
-          [16.5 + c * 0.18, 17.6, 1.1 + r * 0.22],
-          [16.6 + c * 0.18, 17.6, 1.1 + r * 0.22],
-          [16.6 + c * 0.18, 17.6, 1.22 + r * 0.22],
-          [16.5 + c * 0.18, 17.6, 1.22 + r * 0.22],
-        ]);
-      }
-    }
-    poly(g, 0x868e96, [[17.15, 17.6, 1.0], [17.4, 17.6, 1.0], [17.4, 17.6, 1.4], [17.15, 17.6, 1.4]]);
-  });
-
-  // 大型盆栽與落地燈
-  bigPlant(scene, 0.8, 13.4, 1.15);
-  bigPlant(scene, 19.2, 14.5, 1.0);
-  bigPlant(scene, 9.8, 17.6, 0.9);
-  obj(scene, 2.4, 14.9, (g) => {
-    const b = toScreen(2.4, 14.9, 0);
+  // 大型盆栃與落地燈
+  bigPlant(scene, L.plantWall.x, L.plantWall.y, 1.15);
+  bigPlant(scene, L.plantFront.x, L.plantFront.y, 0.9);
+  obj(scene, L.lamp.x, L.lamp.y, (g) => {
+    const b = toScreen(L.lamp.x, L.lamp.y, 0);
     g.fillStyle(0x343a40, 1);
     g.fillEllipse(b.x, b.y, 18, 8);
-    const t = toScreen(2.4, 14.9, 1.9);
+    const t = toScreen(L.lamp.x, L.lamp.y, 1.9);
     g.lineStyle(3, 0x495057, 1);
     g.lineBetween(b.x, b.y, t.x, t.y);
     g.fillStyle(0xffe066, 1);
@@ -479,8 +549,34 @@ function buildLounge(scene: Phaser.Scene): void {
   });
 }
 
-/** 冰箱上的小磁鐵(純裝飾) */
-function fridgeMagnets(g: G): void {
-  poly(g, 0xffd43b, [[19.0, 17.61, 1.5], [19.3, 17.61, 1.5], [19.3, 17.61, 1.75], [19.0, 17.61, 1.75]]);
-  poly(g, 0xff6b6b, [[19.05, 17.61, 1.0], [19.25, 17.61, 1.0], [19.25, 17.61, 1.2], [19.05, 17.61, 1.2]]);
+/** 派對門:大廳右側的拱門,走進去(或按畫面右側的派對鈕)就能進入派對模式 */
+function buildPartyDoor(scene: Phaser.Scene): void {
+  const d = PARTY_DOOR;
+  const x0 = d.x - 0.15;
+  const x1 = d.x + 0.15;
+  // 地上的光圈與地毯(踩到就會進去)
+  const bg = scene.add.graphics().setDepth(-9400);
+  ellipse3(bg, 0xcc5de8, [d.x - 0.2, (d.y0 + d.y1) / 2, 0], [1.0, 0, 0], [0, 1.0, 0], 0.22);
+  poly(bg, 0xf783ac, [[d.trigger, d.y0, 0.01], [d.x + 0.5, d.y0, 0.01], [d.x + 0.5, d.y1, 0.01], [d.trigger, d.y1, 0.01]], 0.35);
+  obj(scene, x1, d.y1 + 0.2, (g) => {
+    const post = (y: number) => drawBox(g, x0, y, x1, y + 0.3, 0, 2.5, 0xff6b9a, 0xe64980, 0xc2255c);
+    post(d.y0 - 0.2);
+    drawBox(g, x0, d.y0 - 0.2, x1, d.y1 + 0.2, 2.5, 2.9, 0xffd43b, 0xfab005, 0xe67700);
+    // 門框上的彩色燈泡
+    const bulbs = [0xff6b6b, 0x4dabf7, 0x51cf66, 0xffd43b, 0xcc5de8];
+    for (let i = 0; i < 6; i++) {
+      const p = toScreen(x1, d.y0 + 0.05 + i * 0.3, 2.9);
+      g.fillStyle(bulbs[i % bulbs.length], 1);
+      g.fillCircle(p.x, p.y - 4, 4);
+    }
+    post(d.y1 - 0.1);
+    // 紗幕
+    xFace(g, 0xf3d9fa, x1, d.y0 + 0.1, d.y1 - 0.1, 0.1, 2.5, 0.35);
+  });
+  const sign = toScreen(x1, (d.y0 + d.y1) / 2, 2.7);
+  scene.add
+    .text(sign.x, sign.y, "🎉 PARTY", { fontSize: "13px", fontStyle: "bold", fontFamily: `Arial Black, Arial, ${FONT}, sans-serif`, color: "#7048e8" })
+    .setOrigin(0.5)
+    .setRotation(-BACK_WALL_ANGLE)
+    .setDepth(depthOf(x1, d.y1 + 0.2) + 1);
 }

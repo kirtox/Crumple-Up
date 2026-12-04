@@ -1,4 +1,4 @@
-import { SEATS } from "./layout";
+import { BOSS_DESK, SEATS } from "./layout";
 
 /** 矩形家具(世界座標,公尺)。h = 高度。人會被擋住,彈道也會撞上去。 */
 export interface Obstacle {
@@ -11,8 +11,31 @@ export interface Obstacle {
   seat?: number;
 }
 
-const box = (x0: number, y0: number, x1: number, y1: number, h: number, seat?: number): Obstacle => ({ x0, y0, x1, y1, h, seat });
-const around = (x: number, y: number, r: number, h: number): Obstacle => box(x - r, y - r, x + r, y + r, h);
+export const box = (x0: number, y0: number, x1: number, y1: number, h: number, seat?: number): Obstacle => ({ x0, y0, x1, y1, h, seat });
+export const around = (x: number, y: number, r: number, h: number): Obstacle => box(x - r, y - r, x + r, y + r, h);
+
+/**
+ * 休息區的大型物件:大型家電(冰箱、販賣機、吧台+咖啡機)全部靠在左牆(x=0)一排,
+ * 沙發、茶几、豆袋、桌球桌沿著最前緣排,中間 y 14.2~16.2 留成一整條走道。
+ * 位置與尺寸由 client/Office.ts 直接取用。
+ */
+export const LOUNGE_ITEMS = {
+  fridge: box(0.02, 14.2, 0.92, 15.1, 2.0),
+  vending: box(0.02, 15.2, 0.92, 16.3, 1.9),
+  counter: box(0.02, 16.4, 0.92, 17.9, 0.98),
+  coffee: box(0.12, 16.85, 0.62, 17.5, 1.6),
+  sofa: box(2.2, 16.9, 4.6, 17.9, 1.0),
+  teaTable: box(2.9, 16.2, 3.9, 16.7, 0.42),
+  poolTable: box(11.0, 16.2, 14.9, 17.9, 0.78),
+  plantWall: { x: 0.6, y: 13.55 },
+  plantFront: { x: 9.6, y: 17.5 },
+  lamp: { x: 1.6, y: 17.6 },
+  beanbags: [
+    { x: 5.7, y: 17.0 },
+    { x: 7.0, y: 17.3 },
+    { x: 8.1, y: 16.8 },
+  ],
+};
 
 /** 位置與尺寸需和 client/Office.ts 的繪製一致 */
 export const OBSTACLES: Obstacle[] = (() => {
@@ -22,27 +45,20 @@ export const OBSTACLES: Obstacle[] = (() => {
     list.push(box(s.x - 0.4, s.y + 0.92, s.x + 0.4, s.y + 1.04, 1.42, i)); // 螢幕
   });
 
-  list.push(box(0.3, 15.0, 1.7, 17.4, 1.0)); // 沙發
-  list.push(box(2.6, 15.8, 3.8, 16.8, 0.42)); // 茶几
-  list.push(around(5.4, 16.9, 0.5, 0.6)); // 豆袋
-  list.push(around(6.7, 15.6, 0.5, 0.6));
-  list.push(around(7.4, 17.3, 0.5, 0.6));
-  list.push(box(11.0, 15.3, 14.9, 16.95, 0.78)); // 桌球桌
-  list.push(box(16.4, 15.1, 19.6, 16.0, 0.98)); // 吧台
-  list.push(box(16.7, 15.3, 17.4, 15.8, 1.6)); // 咖啡機
-  list.push(box(18.5, 16.7, 19.5, 17.6, 2.0)); // 冰箱
-  list.push(box(16.3, 16.7, 17.5, 17.6, 1.9)); // 販賣機
-  list.push(around(0.8, 13.4, 0.3, 1.4)); // 大盆栽
-  list.push(around(19.2, 14.5, 0.3, 1.3));
-  list.push(around(9.8, 17.6, 0.3, 1.2));
-  list.push(around(2.4, 14.9, 0.12, 1.9)); // 落地燈
+  list.push(box(BOSS_DESK.x0, BOSS_DESK.y0, BOSS_DESK.x1, BOSS_DESK.y1, BOSS_DESK.h)); // 老闆桌
+  const L = LOUNGE_ITEMS;
+  list.push(L.fridge, L.vending, L.counter, L.coffee, L.sofa, L.teaTable, L.poolTable);
+  for (const b of L.beanbags) list.push(around(b.x, b.y, 0.5, 0.6));
+  list.push(around(L.plantWall.x, L.plantWall.y, 0.3, 1.4)); // 大盆栽
+  list.push(around(L.plantFront.x, L.plantFront.y, 0.3, 1.2));
+  list.push(around(L.lamp.x, L.lamp.y, 0.12, 1.9)); // 落地燈
   return list;
 })();
 
 /** 圓形(人)與所有家具的碰撞,回傳推出後的位置 */
-export function resolveCircle(x: number, y: number, r: number): { x: number; y: number } {
+export function resolveCircle(x: number, y: number, r: number, obstacles: Obstacle[] = OBSTACLES): { x: number; y: number } {
   for (let pass = 0; pass < 2; pass++) {
-    for (const o of OBSTACLES) {
+    for (const o of obstacles) {
       const cx = Math.min(o.x1, Math.max(o.x0, x));
       const cy = Math.min(o.y1, Math.max(o.y0, y));
       const dx = x - cx;

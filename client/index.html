@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Crumple-Up 揉紙球辦公室</title>
+    <title>Crumple-Up</title>
     <style>
       html, body { margin: 0; height: 100%; background: #1b1f2a; color: #fff; font-family: "Microsoft JhengHei", sans-serif; overflow: hidden; }
       #game { width: 100vw; height: 100vh; }
@@ -12,16 +12,98 @@
       #join input { font-size: 20px; padding: 8px 12px; border-radius: 8px; border: 0; width: 240px; text-align: center; }
       #join button { font-size: 20px; padding: 8px 24px; border-radius: 8px; border: 0; background: #ffd43b; cursor: pointer; }
       #err { color: #ff8787; min-height: 1.2em; }
+      .look-editor { display: flex; gap: 16px; align-items: center; }
+      .look-preview { width: 220px; height: 250px; background: #2a3042; border-radius: 12px; overflow: hidden; }
+      .look-panel { display: flex; flex-direction: column; gap: 6px; min-width: 250px; }
+      .look-row { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+      .look-label { width: 64px; color: #adb5bd; }
+      .look-value { min-width: 84px; text-align: center; }
+      .look-row > button, .look-random, #join .look-row > button, #join .look-random { border: 0; border-radius: 6px; background: #3b4256; color: #fff; padding: 3px 10px; cursor: pointer; font-size: 15px; }
+      .look-row > button:hover, .look-random:hover, #join .look-row > button:hover, #join .look-random:hover { background: #4c5470; }
+      .look-random { margin-top: 4px; align-self: flex-start; }
+      .look-swatches { display: flex; gap: 4px; flex-wrap: wrap; }
+      .look-swatch, #join .look-swatch { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+      .look-swatch.on, #join .look-swatch.on { border-color: #fff; box-shadow: 0 0 0 2px #ffd43b; }
+      #settings { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); }
+      .settings-box { background: #1b1f2a; border-radius: 14px; padding: 18px 24px 20px; display: flex; flex-direction: column; gap: 12px; align-items: center; box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6); }
+      .settings-box h2 { margin: 0; }
+      .settings-hint { color: #adb5bd; font-size: 13px; }
+      .settings-done { font-size: 18px; padding: 6px 28px; border-radius: 8px; border: 0; background: #ffd43b; cursor: pointer; }
+      #party-btn { position: fixed; right: 12px; top: 45%; z-index: 6; display: none; font-size: 18px; font-weight: bold; padding: 12px 14px; border: 0; border-radius: 14px; cursor: pointer; color: #fff; background: linear-gradient(135deg, #cc5de8, #7048e8); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+      #party-btn:hover { filter: brightness(1.15); }
+      #party-menu { position: fixed; inset: 0; z-index: 18; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); }
+      #party-menu.busy { cursor: progress; }
+      #party-menu.busy button { pointer-events: none; opacity: 0.7; }
+      .pm-box { background: #1b1f2a; border-radius: 14px; padding: 16px 22px 18px; width: 560px; max-width: 94vw; max-height: 92vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6); }
+      .pm-head { display: flex; align-items: center; justify-content: space-between; }
+      .pm-head h2 { margin: 0; }
+      .pm-close { border: 0; background: #3b4256; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 16px; }
+      .pm-title { margin-top: 8px; font-weight: bold; color: #ffd43b; display: flex; align-items: center; gap: 10px; }
+      .pm-hint { color: #adb5bd; font-size: 13px; }
+      .pm-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+      .pm-opt { border: 2px solid transparent; border-radius: 8px; background: #3b4256; color: #fff; padding: 5px 12px; cursor: pointer; font-size: 15px; }
+      .pm-opt:hover { background: #4c5470; }
+      .pm-opt.on { border-color: #ffd43b; background: #5a4d1f; }
+      .pm-form { display: flex; flex-direction: column; gap: 8px; }
+      .pm-row { display: flex; align-items: center; gap: 10px; }
+      .pm-label { width: 64px; color: #adb5bd; flex: none; }
+      .pm-list { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; }
+      .pm-empty { color: #868e96; padding: 6px 2px; }
+      .pm-room { display: flex; align-items: center; gap: 10px; background: #2a3042; border-radius: 8px; padding: 6px 10px; }
+      .pm-room-name { font-weight: bold; }
+      .pm-room-info { color: #adb5bd; font-size: 13px; flex: 1; }
+      .pm-small { border: 0; border-radius: 6px; background: #3b4256; color: #fff; padding: 3px 12px; cursor: pointer; font-size: 14px; }
+      .pm-small:hover { background: #4c5470; }
+      .pm-go { margin-top: 6px; font-size: 18px; padding: 8px 24px; border-radius: 8px; border: 0; background: #ffd43b; cursor: pointer; font-weight: bold; }
+      .pm-err { color: #ff8787; min-height: 1.2em; }
+      #party-hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; font-family: "Microsoft JhengHei", sans-serif; }
+      #party-hud button { pointer-events: auto; cursor: pointer; }
+      #party-hud.invuln { box-shadow: inset 0 0 60px 8px rgba(255, 224, 102, 0.55); }
+      .pt-bar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; gap: 10px; }
+      .pt-team { min-width: 150px; padding: 6px 12px; border-radius: 10px; border: 2px solid; background: rgba(27, 31, 42, 0.85); }
+      .pt-team-top { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+      .pt-team-name { font-weight: bold; }
+      .pt-score { font-size: 28px; font-weight: bold; }
+      .pt-track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); overflow: hidden; margin-top: 2px; }
+      .pt-fill { height: 100%; width: 0; transition: width 0.3s; }
+      .pt-midbox { min-width: 190px; text-align: center; padding: 4px 12px; border-radius: 10px; background: rgba(27, 31, 42, 0.85); display: flex; flex-direction: column; justify-content: center; }
+      .pt-mode { font-size: 13px; color: #adb5bd; }
+      .pt-timer { font-size: 24px; font-weight: bold; }
+      .pt-me { font-size: 14px; min-height: 1.2em; }
+      .pt-banner { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font-size: 34px; font-weight: bold; white-space: pre-line; text-shadow: 0 2px 8px #000, 0 0 3px #000; display: none; }
+      .pt-banner.big { font-size: 96px; }
+      .pt-leave { position: absolute; top: 8px; right: 10px; border: 0; border-radius: 8px; background: rgba(59, 66, 86, 0.9); color: #fff; padding: 6px 12px; font-size: 14px; }
+      .pt-panel { position: absolute; top: 96px; right: 12px; width: 270px; padding: 12px 14px; border-radius: 12px; background: rgba(27, 31, 42, 0.92); display: none; pointer-events: auto; }
+      .pt-panel h3 { margin: 0 0 4px; }
+      .pt-sum { color: #adb5bd; font-size: 13px; margin-bottom: 8px; }
+      .pt-cols { display: flex; gap: 8px; }
+      .pt-col { flex: 1; border: 2px solid; border-radius: 8px; padding: 6px; min-height: 80px; display: flex; flex-direction: column; gap: 3px; }
+      .pt-col-head { font-weight: bold; }
+      .pt-member { font-size: 14px; }
+      .pt-btn { margin-top: auto; border: 0; border-radius: 6px; background: #3b4256; color: #fff; padding: 4px 8px; font-size: 13px; }
+      .pt-sub { color: #adb5bd; font-size: 13px; margin-top: 8px; }
+      .pt-animals { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+      .pt-animal { border: 2px solid transparent; border-radius: 8px; background: #3b4256; font-size: 22px; padding: 2px 6px; }
+      .pt-animal.on { border-color: #ffd43b; background: #5a4d1f; }
+      .pt-go { margin-top: 10px; width: 100%; font-size: 18px; font-weight: bold; padding: 8px; border: 0; border-radius: 8px; background: #ffd43b; }
+      .pt-go:disabled { opacity: 0.45; cursor: default; }
+      .pt-result { position: absolute; top: 14%; left: 50%; transform: translateX(-50%); width: 380px; padding: 16px 20px; border-radius: 14px; background: rgba(27, 31, 42, 0.95); text-align: center; display: none; pointer-events: auto; }
+      .pt-result h2 { margin: 0 0 4px; font-size: 32px; }
+      .pt-final { font-size: 22px; margin-bottom: 10px; }
+      .pt-table { display: flex; flex-direction: column; gap: 4px; }
+      .pt-trow { display: flex; justify-content: space-between; padding: 3px 10px; border-left: 5px solid; background: #2a3042; border-radius: 4px; font-size: 15px; }
     </style>
   </head>
   <body>
     <div id="join">
-      <h1>📄 Crumple-Up 揉紙球辦公室</h1>
+      <h1>Crumple-Up</h1>
+      <div id="look-slot"></div>
       <input id="name" maxlength="12" placeholder="你的暱稱" autocomplete="off" />
       <button id="go">進入辦公室</button>
       <div id="err"></div>
     </div>
     <div id="game"></div>
+    <button id="party-btn" type="button">🎉 派對</button>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

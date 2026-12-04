@@ -7,3 +7,4 @@ export * from "./obstacles";
 export * from "./wind";
 export * from "./projectile";
 export * from "./messages";
+export * from "./party";

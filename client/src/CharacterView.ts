@@ -1,10 +1,10 @@
 import Phaser from "phaser";
-import type { Look, StunTier } from "@crumple/shared";
+import { ANIMALS, type AnimalDef, type Look, type StunTier } from "@crumple/shared";
 import { TH, TW, Z_PX } from "./iso";
 
 export const OUTFIT_COLORS = [0xff6b6b, 0x4dabf7, 0x51cf66, 0xffd43b, 0xcc5de8, 0xff922b, 0x20c997, 0xf06595, 0x748ffc, 0xa9e34b];
-const SKINS = [0xffe0bd, 0xf5c9a0, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a21];
-const HAIR_COLORS = [0x2b1d12, 0x111111, 0x8a5a2b, 0xf2d16b, 0xc2410c, 0xadb5bd, 0x7048e8];
+export const SKINS = [0xffe0bd, 0xf5c9a0, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a21];
+export const HAIR_COLORS = [0x2b1d12, 0x111111, 0x8a5a2b, 0xf2d16b, 0xc2410c, 0xadb5bd, 0x7048e8];
 /** build: 寬(sx)、高(sy) */
 const BUILDS: [number, number][] = [
   [1, 1],
@@ -15,7 +15,7 @@ const BUILDS: [number, number][] = [
 
 const EMOJI_FONT = "Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji, sans-serif";
 
-type FaceMode = "normal" | "blink" | "spiral" | "x";
+type FaceMode = "normal" | "blink" | "spiral" | "x" | "down" | "up";
 
 export interface ViewState {
   moving: boolean;
@@ -32,6 +32,11 @@ export interface ViewState {
   connected: boolean;
   sticky: boolean;
   coffee: boolean;
+}
+
+/** animal >= 0 表示派對模式的動物造型(取代人類外觀) */
+export function lookKeyOf(l: Look, animal = -1): string {
+  return `${l.color},${l.skin},${l.hair},${l.hairColor},${l.acc},${l.outfit},${l.build},${animal}`;
 }
 
 function shade(c: number, f: number): number {
@@ -66,42 +71,57 @@ export class CharacterView extends Phaser.GameObjects.Container {
   private handItem: Phaser.GameObjects.Image;
   private swing = { v: 1 };
   private swingDir = { x: 1, y: 0 };
+  private teamRing: Phaser.GameObjects.Graphics;
+  private hpG: Phaser.GameObjects.Graphics;
+  private hp = -1;
+  private animal: boolean;
+  private bubble: Phaser.GameObjects.Container | null = null;
+  private bubbleUntil = 0;
+  private pose: "" | "down" | "stir" | "up" = "";
+  /** 老闆轉頭:-1(畫面左)~1(畫面右) */
+  private gaze = 0;
+  /** 外觀的識別字串,外觀改變時用來判斷要不要重建 */
+  readonly lookKey: string;
 
-  constructor(scene: Phaser.Scene, name: string, look: Look, isMe: boolean) {
+  constructor(scene: Phaser.Scene, name: string, look: Look, isMe: boolean, animalId = -1) {
     super(scene, 0, 0);
-    [this.bsx, this.bsy] = BUILDS[look.build % BUILDS.length];
+    this.lookKey = lookKeyOf(look, animalId);
+    const def: AnimalDef | null = animalId >= 0 ? (ANIMALS[animalId] ?? null) : null;
+    this.animal = def !== null;
+    [this.bsx, this.bsy] = def ? [1.06, 1.02] : BUILDS[look.build % BUILDS.length];
     const color = OUTFIT_COLORS[look.color % OUTFIT_COLORS.length];
     const skin = SKINS[look.skin % SKINS.length];
     const hc = HAIR_COLORS[look.hairColor % HAIR_COLORS.length];
 
+    this.teamRing = scene.add.graphics().setVisible(false);
     const shadow = scene.add.graphics();
     shadow.fillStyle(0x000000, 0.28);
     shadow.fillEllipse(0, 0, 42 * this.bsx, 16);
 
     const hairBack = scene.add.graphics();
-    this.drawHairBack(hairBack, look.hair, hc);
-
     const body = scene.add.graphics();
-    this.drawBody(body, look.outfit, color);
-
     const head = scene.add.graphics();
-    head.fillStyle(skin, 1);
-    head.fillCircle(0, -48, 18);
-    head.fillStyle(shade(skin, 0.93), 1); // 耳朵
-    head.fillCircle(-18, -47, 4);
-    head.fillCircle(18, -47, 4);
-    head.fillStyle(0xff8787, 0.35); // 腮紅
-    head.fillCircle(-12, -42, 4);
-    head.fillCircle(12, -42, 4);
-
     const hairFront = scene.add.graphics();
-    this.drawHairFront(hairFront, look.hair, hc);
-
     this.face = scene.add.graphics();
-
     this.accG = scene.add.graphics();
-    this.drawAccessory(this.accG, look.acc);
-    this.eyewear = look.acc === 1 || look.acc === 2;
+    if (def) {
+      this.drawAnimal(def, hairBack, body, head, hairFront);
+      this.eyewear = false;
+    } else {
+      this.drawHairBack(hairBack, look.hair, hc);
+      this.drawBody(body, look.outfit, color);
+      head.fillStyle(skin, 1);
+      head.fillCircle(0, -48, 18);
+      head.fillStyle(shade(skin, 0.93), 1); // 耳朵
+      head.fillCircle(-18, -47, 4);
+      head.fillCircle(18, -47, 4);
+      head.fillStyle(0xff8787, 0.35); // 腮紅
+      head.fillCircle(-12, -42, 4);
+      head.fillCircle(12, -42, 4);
+      this.drawHairFront(hairFront, look.hair, hc);
+      this.drawAccessory(this.accG, look.acc);
+      this.eyewear = look.acc === 1 || look.acc === 2;
+    }
 
     this.rig = scene.add.container(0, 0, [hairBack, body, head, hairFront, this.face, this.accG]);
 
@@ -144,6 +164,7 @@ export class CharacterView extends Phaser.GameObjects.Container {
       })
       .setOrigin(0.5, 1);
     this.nameText = nameText;
+    this.hpG = scene.add.graphics().setVisible(false);
 
     for (let i = 0; i < 4; i++) {
       this.stars.push(scene.add.text(0, 0, "⭐", { fontSize: "14px", fontFamily: EMOJI_FONT }).setOrigin(0.5).setVisible(false));
@@ -164,12 +185,95 @@ export class CharacterView extends Phaser.GameObjects.Container {
     this.glow.strokeRoundedRect(-18, -22, 36, 44, 7);
     this.shield = scene.add.container(0, 0, [board, this.glow]).setVisible(false);
 
-    this.add([shadow, this.rig, this.shield, ...this.stars, nameText]);
+    this.add([this.teamRing, shadow, this.rig, this.shield, ...this.stars, nameText, this.hpG]);
     scene.add.existing(this);
     this.setFace("normal");
   }
 
   // ---------------------------------------------------------------- drawing
+
+  /** 動物造型:圓滾滾的身體、依品種不同的耳朵與嘴鼻 */
+  private drawAnimal(a: AnimalDef, back: Phaser.GameObjects.Graphics, body: Phaser.GameObjects.Graphics, head: Phaser.GameObjects.Graphics, front: Phaser.GameObjects.Graphics): void {
+    // 尾巴與後方的耳朵
+    back.fillStyle(a.fur, 1);
+    switch (a.id) {
+      case 0: // 貓:尖耳 + 長尾
+        back.fillTriangle(-17, -60, -6, -66, -16, -82);
+        back.fillTriangle(17, -60, 6, -66, 16, -82);
+        back.fillStyle(a.dark, 1);
+        back.fillRoundedRect(16, -24, 18, 6, 3);
+        break;
+      case 3: // 兔:長耳
+        back.fillEllipse(-8, -80, 10, 30);
+        back.fillEllipse(8, -80, 10, 30);
+        back.fillStyle(a.dark, 1);
+        back.fillEllipse(-8, -80, 5, 22);
+        back.fillEllipse(8, -80, 5, 22);
+        break;
+      case 2: // 熊
+        back.fillCircle(-14, -63, 7);
+        back.fillCircle(14, -63, 7);
+        back.fillStyle(a.belly, 1);
+        back.fillCircle(-14, -63, 3.5);
+        back.fillCircle(14, -63, 3.5);
+        break;
+      case 4: // 貓熊:黑耳朵
+        back.fillStyle(a.dark, 1);
+        back.fillCircle(-15, -63, 7);
+        back.fillCircle(15, -63, 7);
+        break;
+      case 1: // 狗:垂耳
+        back.fillStyle(a.dark, 1);
+        back.fillEllipse(-20, -50, 11, 22);
+        back.fillEllipse(20, -50, 11, 22);
+        break;
+    }
+    // 身體
+    body.fillStyle(0x343a40, 1);
+    body.fillEllipse(-8, -1, 13, 6);
+    body.fillEllipse(8, -1, 13, 6);
+    body.fillStyle(a.id === 4 ? a.dark : a.fur, 1);
+    body.fillRoundedRect(-17, -36, 34, 36, 13);
+    body.fillStyle(a.belly, 1);
+    body.fillEllipse(0, -17, 20, 24);
+    if (a.id === 5) {
+      body.fillStyle(a.fur, 1); // 小鴨的小翅膀
+      body.fillEllipse(-17, -19, 8, 15);
+      body.fillEllipse(17, -19, 8, 15);
+    }
+    // 頭
+    head.fillStyle(a.fur, 1);
+    head.fillCircle(0, -48, 19);
+    head.fillStyle(a.belly, 1);
+    if (a.id === 5) {
+      head.fillStyle(a.dark, 1); // 鴨嘴
+      head.fillEllipse(0, -41, 17, 8);
+    } else if (a.id !== 4) {
+      head.fillEllipse(0, -42, 17, 12);
+      head.fillStyle(a.dark, 1);
+      head.fillEllipse(0, -45, 6, 4);
+    } else {
+      head.fillEllipse(0, -42, 15, 11);
+      head.fillStyle(a.dark, 1);
+      head.fillEllipse(0, -45, 6, 4);
+    }
+    // 臉上的花紋(畫在眼睛之下)
+    if (a.id === 4) {
+      front.fillStyle(a.dark, 1);
+      front.fillEllipse(-8, -50, 11, 14);
+      front.fillEllipse(8, -50, 11, 14);
+    }
+    if (a.id === 5) {
+      front.fillStyle(a.dark, 1);
+      front.fillTriangle(-3, -66, 0, -76, 3, -66); // 頭頂呆毛
+    }
+    if (a.id === 0) {
+      front.lineStyle(2, a.dark, 1); // 貓的額頭條紋
+      front.lineBetween(0, -66, 0, -60);
+      front.lineBetween(-5, -65, -4, -60);
+      front.lineBetween(5, -65, 4, -60);
+    }
+  }
 
   private drawBody(g: Phaser.GameObjects.Graphics, outfit: number, color: number): void {
     g.fillStyle(0x343a40, 1); // 鞋
@@ -328,6 +432,54 @@ export class CharacterView extends Phaser.GameObjects.Container {
     this.scene.tweens.add({ targets: this.kick, v: 0, duration: 300, ease: "Back.Out" });
   }
 
+  /** 頭上冒出對話泡泡,維持 ms 毫秒(now 為 performance.now) */
+  say(text: string, now: number, ms: number): void {
+    this.bubble?.destroy();
+    const t = this.scene.add
+      .text(0, 0, text, { fontSize: "15px", fontFamily: "Microsoft JhengHei, sans-serif", color: "#212529", align: "center", wordWrap: { width: 170 } })
+      .setOrigin(0.5, 1);
+    const w = t.width + 16;
+    const h = t.height + 10;
+    const g = this.scene.add.graphics();
+    g.fillStyle(0x000000, 0.25);
+    g.fillRoundedRect(-w / 2 + 2, -h - 4 + 3, w, h, 8);
+    g.fillStyle(0xffffff, 1);
+    g.fillRoundedRect(-w / 2, -h - 4, w, h, 8);
+    g.fillTriangle(-6, -5, 6, -5, 0, 4);
+    g.lineStyle(2, 0x343a40, 1);
+    g.strokeRoundedRect(-w / 2, -h - 4, w, h, 8);
+    t.setPosition(0, -9);
+    this.bubble = this.scene.add.container(0, 0, [g, t]);
+    this.add(this.bubble);
+    this.bubbleUntil = now + ms;
+  }
+
+  /** 老闆用:低頭忙公事 / 快要抬頭(預告) / 抬頭盤視 */
+  setPose(pose: "" | "down" | "stir" | "up"): void {
+    this.pose = pose;
+  }
+
+  /** 老闆抬頭時轉頭:-1 ~ 1,臉和眼鏡往那一側偏(減到 0 = 正面) */
+  setGaze(g: number): void {
+    this.gaze = Math.max(-1, Math.min(1, g));
+  }
+
+  /** 派對模式:腳下的隊伍顏色圈(-1 = 不顯示) */
+  setTeam(color: number): void {
+    this.teamRing.clear();
+    this.teamRing.setVisible(color >= 0);
+    if (color < 0) return;
+    this.teamRing.fillStyle(color, 0.3);
+    this.teamRing.fillEllipse(0, 0, 62, 26);
+    this.teamRing.lineStyle(3, color, 1);
+    this.teamRing.strokeEllipse(0, 0, 62, 26);
+  }
+
+  /** 派對模式的血條,frac 0~1(-1 = 不顯示) */
+  setHp(frac: number): void {
+    this.hp = frac;
+  }
+
   /** 丟出的動作:yaw 是世界方位角,texKey 是手上拿的物品貼圖 */
   throwAnim(yaw: number, texKey: string): void {
     const sx = Math.cos(yaw) - Math.sin(yaw);
@@ -396,18 +548,57 @@ export class CharacterView extends Phaser.GameObjects.Container {
       }
     } else if (s.moving) {
       const w = Math.sin(now * 0.014);
-      ry = -Math.abs(w) * 5;
-      ang = w * 4;
+      ry = -Math.abs(w) * (this.animal ? 8 : 5);
+      ang = w * (this.animal ? 11 : 4); // 動物走路搖搖晃晃
     } else {
       sy = 1 + Math.sin(now * 0.004) * 0.015;
+      if (this.animal) ang = Math.sin(now * 0.003) * 3;
+    }
+
+    if (this.pose && s.stunLeft <= 0) {
+      if (this.pose === "up") {
+        mode = "up";
+        sy *= 1.06;
+      } else {
+        mode = "down";
+        ry += 3;
+        sy *= 0.94;
+        if (this.pose === "stir") ang += Math.sin(now * 0.035) * 3;
+      }
     }
 
     this.setFace(mode);
+    const turn = this.pose === "up" && s.stunLeft <= 0 ? this.gaze : 0;
+    this.face.x = turn * 9;
+    this.accG.x = turn * 9;
+    ang += turn * 4;
     const [leanX, leanAng] = this.updateSwing();
     if (s.crouch) sy *= 0.72;
     this.coffeeG.setVisible(s.coffee);
     this.stickyG.setVisible(s.sticky);
     this.nameText.y = -98 * this.bsy * (s.crouch ? 0.75 : 1) - 6 + ry;
+    let topY = this.nameText.y - 18;
+    if (this.hp >= 0) {
+      const w = 46;
+      const y = topY - 4;
+      this.hpG.setVisible(true).clear();
+      this.hpG.fillStyle(0x000000, 0.6);
+      this.hpG.fillRoundedRect(-w / 2 - 1, y - 1, w + 2, 8, 3);
+      this.hpG.fillStyle(this.hp > 0.5 ? 0x51cf66 : this.hp > 0.25 ? 0xffd43b : 0xff6b6b, 1);
+      this.hpG.fillRoundedRect(-w / 2, y, w * Math.max(0, Math.min(1, this.hp)), 6, 2);
+      topY -= 12;
+    } else {
+      this.hpG.setVisible(false);
+    }
+    if (this.bubble) {
+      const left = this.bubbleUntil - now;
+      if (left <= 0) {
+        this.bubble.destroy();
+        this.bubble = null;
+      } else {
+        this.bubble.setY(topY).setAlpha(Math.min(1, left / 400));
+      }
+    }
     this.setAlpha(!s.connected ? 0.4 : s.invul ? (Math.sin(now * 0.04) > 0 ? 0.35 : 1) : 1);
     this.accG.setVisible(!(this.eyewear && (mode === "spiral" || mode === "x")));
     this.rig.setScale(this.bsx * sx * (1 + 0.4 * this.pop.v), this.bsy * sy * (1 - 0.4 * this.pop.v));
@@ -520,6 +711,31 @@ export class CharacterView extends Phaser.GameObjects.Container {
         g.fillEllipse(0, ey + 11, 11, 9);
         g.fillStyle(0xff8fa3, 1);
         g.fillEllipse(0, ey + 14, 6, 5);
+        break;
+      case "down": // 低頭看文件:眼睛彎成向下的弧、嫌棄的小嘴
+        g.lineStyle(2.5, 0x222222, 1);
+        for (const cx of [-7, 7]) {
+          g.beginPath();
+          g.arc(cx, ey - 1, 4.5, 0.2, Math.PI - 0.2);
+          g.strokePath();
+        }
+        g.lineStyle(2, 0x7a2e2e, 1);
+        g.lineBetween(-4, ey + 10, 4, ey + 10);
+        break;
+      case "up": // 抬頭瞄人:瞋大眼、後線橫眉
+        g.fillStyle(0xffffff, 1);
+        g.fillCircle(-7, ey, 6);
+        g.fillCircle(7, ey, 6);
+        g.fillStyle(0xc92a2a, 1);
+        g.fillCircle(-7, ey, 2);
+        g.fillCircle(7, ey, 2);
+        g.lineStyle(3, 0x222222, 1);
+        g.lineBetween(-14, ey - 10, -3, ey - 6);
+        g.lineBetween(14, ey - 10, 3, ey - 6);
+        g.lineStyle(2.5, 0x7a2e2e, 1);
+        g.beginPath();
+        g.arc(0, ey + 14, 6, Math.PI + 0.3, Math.PI * 2 - 0.3);
+        g.strokePath();
         break;
     }
   }
